@@ -8,6 +8,8 @@ namespace MultiTasker
     {
         public const string PAIN = "There is one constant.";
 
+        public const string STAT_WORKER = "MT_WORKER_EFF_";
+
     }
 }
 

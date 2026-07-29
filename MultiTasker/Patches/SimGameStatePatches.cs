@@ -1,8 +1,10 @@
 
 using System;
 using System.Collections.Generic;
-using BestHTTP;
 using MultiTasker.Helper;
+using BattleTech.Save;
+using TB.ComponentModel;
+using System.Linq;
 
 
 
@@ -14,38 +16,81 @@ namespace MultiTasker.Patches
     {
         static void Prefix(SimGameState __instance, bool passDay)
         {
-            //Debug logging all shipUpgrades detected
-            foreach (var item in __instance.shipUpgrades)
+            Mod.Log.Debug.Log($"Pass Day Check");
+            if(!passDay){return;};
+            Mod.Log.Debug.Log($"Passing Day Working Loop");
+            for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
             {
-                Mod.Log.Debug.Log($"Detected: {item.Tags}");
-            }
-
-           Dictionary<int,float> efficiencies = EfficienciesHelper.GetEfficiencies(__instance);
-
-            int j = Math.Min(efficiencies.Count,__instance.MechLabQueue.Count);
-            //For each path that exists, update efficiency to highest allowed
-            //Queue Position 0 (MechBay 1) is always 100%.
-            for (int i = 1; i < j; i++)
-            {
-                if (!passDay)
+                string worker = $"{ModConsts.STAT_WORKER}{i}";
+                //If worker is supposed to be working
+                if (__instance.CompanyStats.GetValue<float>(worker) >= 0)
                 {
-                    return;
-                }
-                float eff = efficiencies[i];
-                if (i != 0)
-                {
+                    float eff = __instance.CompanyStats.GetValue<float>(worker);
                     __instance.MechLabQueue[i].PayCost((int)Math.Ceiling((float)eff * __instance.MechTechSkill));
+                    Mod.Log.Debug.Log($"Queue {i} | Paid {(int)Math.Ceiling((float)eff * __instance.MechTechSkill)}");
                 }
-                Mod.Log.Debug.Log($"Queue Position {i} Paid Cost: {(int)Math.Ceiling((float)eff * __instance.MechTechSkill)}");
+                else
+                {
+                    Mod.Log.Debug.Log($"NO WORKER STAT FOR {i} DETECTED");
+                }
             }
-            if(efficiencies.Count == 0)
+        }
+    }
+
+    [HarmonyPatch(typeof(SimGameState), "InitCompanyStats")]
+    static class SimGameState_InitCompanyStats
+    {
+        static void Postfix(SimGameState __instance)
+        {
+            Mod.Log.Trace?.Log("==== SimGameState_Init - Adding Worker SimGameStats.");
+            for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
             {
-                __instance.MechLabQueue[0].PayCost((int)Math.Ceiling(1 * (float)__instance.MechTechSkill));
-                Mod.Log.Debug.Log($"||Fallback|| Queue Postion 0 Paid Cost: {(int)Math.Ceiling(1 * (float)__instance.MechTechSkill)}");
+                __instance.companyStats.AddStatistic<int>($"{ModConsts.STAT_WORKER}{i}",-1);
             }
 
         }
     }
+
+    [HarmonyPatch(typeof(SimGameState), "Rehydrate")]
+    static class SimGameState_Rehydrate
+    {
+        static void Postfix(GameInstanceSave gameInstanceSave, SimGameState __instance)
+        {
+
+            Mod.Log.Trace?.Log("==== SimGameState_Rehydrate - Checking for Workers.");
+            if (!__instance.CompanyStats.ContainsStatistic($"{ModConsts.STAT_WORKER}{Mod.Config.MaxWorkersCount}"))
+            {
+                Mod.Log.Debug?.Log($"No worker stats, generating, comrade.");
+                for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
+                {
+                    __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}", -1);
+                    __instance.companyStats.Set<float>($"{ModConsts.STAT_WORKER}{i}", -1);
+                }
+
+            }
+            else
+            {
+                Mod.Log.Debug?.Log($"Loaded with Worker Stats");
+            }
+
+
+            //Optional manual rehydrate to level-set if needed.
+            if (Mod.Config.RehydrateOverride)
+            {
+                //Find available efficiency upgrades and update efficiency values
+                foreach ( ParallelEfficiencyUpgrades upgrade in Mod.Config.WorkerEfficiencies)
+                {
+                    if(__instance.shipUpgrades.Any((ShipModuleUpgrade u) => u.Tags.Any((string t) => t.Contains(upgrade.UpgradeID))))
+                    {
+                        float eff = 0;
+                        __instance.companyStats.Set<float>($"{ModConsts.STAT_WORKER}{upgrade.WorkerID}", Math.Max(eff, upgrade.NewEfficiency));
+                    } 
+                }
+            }
+
+        }
+    }
+
 
 }
 

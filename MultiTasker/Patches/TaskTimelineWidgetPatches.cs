@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using BattleTech.UI;
 using MultiTasker.Helper;
+using TB.ComponentModel;
 
 
 namespace MultiTasker.Patches
@@ -15,7 +16,32 @@ namespace MultiTasker.Patches
 		{
 			Mod.Log.Debug.Log("=== Initiating Work Time Estimates ===");
 			//Get Efficiencies and set cumulative variables
-			Dictionary<int,float> efficiencies = EfficienciesHelper.GetEfficiencies(___Sim);
+			//I **think** setting this once will be faster than pulling efficiencies as needed
+			Dictionary<int,float> efficiencies = new Dictionary<int, float>();
+			for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
+			{
+				Mod.Log.Debug.Log($"Checking {ModConsts.STAT_WORKER}{i}");
+				if(___Sim.CompanyStats.ContainsStatistic($"{ModConsts.STAT_WORKER}{i}"))
+				{
+					Mod.Log.Debug.Log($"{ModConsts.STAT_WORKER}{i} Exists");
+					Mod.Log.Debug.Log($"\tValue: {___Sim.CompanyStats.GetValue<float>($"{ModConsts.STAT_WORKER}{i}")}");
+				}
+
+				if(___Sim.CompanyStats.GetValue<float>($"{ModConsts.STAT_WORKER}{i}") >= 0)
+				{
+					float eff = i == 0 ? 1 : ___Sim.CompanyStats.GetValue<float>($"{ModConsts.STAT_WORKER}{i}");
+					efficiencies.Add(i,eff);
+				}
+			}
+			Mod.Log.Debug.Log("==Efficiencies==");
+			if (Mod.Config.Debug)
+			{
+				foreach (var item in efficiencies)
+				{
+					Mod.Log.Debug.Log($"\tWorker: {item.Key} | Eff: {item.Value}");
+				}
+			}
+
 			List<SimWorkOrder> simQueue = new List<SimWorkOrder>();
 			List<SimWorkOrder> simOutput = new List<SimWorkOrder>();
 			TaskManagementElement tme = null;
