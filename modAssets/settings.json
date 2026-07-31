@@ -3,6 +3,7 @@
     "Debug": true,
     "Trace": true,
     "RehydrateOverride": true,
+    "InitialWorker0": 1,
     "WorkerEfficiencies":
     [
         {

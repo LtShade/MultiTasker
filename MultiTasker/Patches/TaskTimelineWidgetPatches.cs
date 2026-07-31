@@ -184,14 +184,24 @@ namespace MultiTasker.Patches
 			}
 
 			Mod.Log.Debug.Log($"== Sim MLQ Count: {___Sim.MechLabQueue.Count} ==");
-			
+			if (Mod.Config.Debug)
+			{
+				Mod.Log.Debug.Log("== Checking Work Queue");
+				foreach (var wOE in ___Sim.MechLabQueue)
+				{
+					
+					Mod.Log.Debug.Log($"\t GUID {wOE.GUID} | {wOE.GetHashCode()} | {wOE.Description} | {wOE.ID}");
+				}
+			}
+
 			//Take simulation output and update Task TimelineWidget
 			foreach (SimWorkOrder sWO in sortedSimOutput)
 			{
 				Mod.Log.Trace.Log($"\t Widget Update Loop {sWO.origIndex}");
 				tme = null;
+
 				WorkOrderEntry workOrder = ___Sim.MechLabQueue.Find((WorkOrderEntry wOE)=> $"{wOE.GUID}{sWO.origIndex}"==sWO.GUID && wOE.Description == sWO.mechOrder);
-				Mod.Log.Trace.Log($"\t\t ID {workOrder.ID} | {workOrder.Description} | GUID {workOrder.GUID}");
+				Mod.Log.Trace.Log($"\t\t ID {workOrder.ID} | {workOrder.Description} | GUID {workOrder.GUID} | Hash {workOrder.GetHashCode()}");
 				//Update Task values
 				if(__instance.ActiveItems.TryGetValue(workOrder, out tme) && ___Sim.WorkOrderIsMechTech(workOrder.Type))
 				{

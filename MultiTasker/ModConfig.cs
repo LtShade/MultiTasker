@@ -19,6 +19,8 @@ namespace MultiTasker
     public class ModConfig
     {
 
+        public int MaxWorkersCount;
+        public float InitialWorker0;
         // If true, many logs will be printed
         public bool Debug;
         // If true, all logs will be printed
@@ -29,7 +31,7 @@ namespace MultiTasker
 
         public List<ParallelEfficiencyUpgrades> WorkerEfficiencies = new List<ParallelEfficiencyUpgrades>();
 
-        public int MaxWorkersCount;
+
         public void LogConfig()
         {
             Mod.Log.Info?.Log("=== MOD CONFIG BEGIN ===");

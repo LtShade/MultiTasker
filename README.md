@@ -9,24 +9,25 @@ Heavily borrows from IceRaptor's mods because I liked the structure. Is it overk
 - Worker - the capacity to work on a workorder; i.e. three workers can work on three workorders simutaneously
 - Efficiency - the rate at which a given worker can work on a workorder
 
-  - "MaxWorkersCount": 10 [How many workers are possible]
+  - "MaxWorkersCount": 10 - Integer | How many workers are possible
     - On career initiation and save file load, a series of SimGameStats labeled "MT_WORKER_EFF_#" where # is each integer starting at 0 until it reaches a total number of integers equal to MaxWorkersCount
     - "MT_WORKER_EFF_#" represents a worker and its efficiency which is stored as a *float* value >= -1
       - i.e. "MT_WORKER_EFF_0" represents the first (top) position in the mech repair/refit queue, "MT_WORKER_EFF_1" is the second, and so on
       - Each is initialized with a value of -1 which means that it is not active
       - Only values >= 0 will be considered by MultiTasker
       - It is the responsibility of other systems (i.e. shipUpgrades) to set or change these values when necessary
-      - **Note** that "MT_WORKER_EFF_0" defaults to -1 which means nothing will be worked until something sets it's value to something greater than 0.
+  - "InitialWorker0": 1 - Float | Sets the default value for the first worker on new career or first save load
+    - Why you would want something other than 1 is beyond me but here you are
   - "Debug": false - Boolean | Set to True if you want a lot of noise in your logs
   - "Trace": false - Boolean | Set to True if you want a lot of noise in your logs
   - "RehydrateOverride": false - Boolean 
     - This is a debug/repair feature
     - Use if you are loading a save that did not previously have MultiTasker OR if you need to manually set worker values based on what upgrades exist; handy if an upgrade was already purchased before it set the 
     - If true, when loading a save file, MultiTasker will parse through the WorkerEfficiencies array and when it finds matching shipUpgrades, it will **set** the corresponding worker's value
-  - "WorkerEfficiencies": array | defines which shipUpgrades to look for and which workers to update
-    - "WorkerID" : 0 - integer | index of the worker that is affected by this upgrade
+  - "WorkerEfficiencies": Array | defines which shipUpgrades to look for and which workers to update
+    - "WorkerID" : 0 - Integer | index of the worker that is affected by this upgrade
     - "UpgradeID": "argo_mechBay1" - string | shipUpgrade ID that should trigger an new value for a worker
-    - "BaseEfficiency": 1 - float | a multiplier against MechTech value when determining how much work is done on an item in the queue
+    - "BaseEfficiency": 1 - Float | a multiplier against MechTech value when determining how much work is done on an item in the queue
 
 
 ## Goals

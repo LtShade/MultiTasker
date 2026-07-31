@@ -26,6 +26,11 @@ namespace MultiTasker.Patches
                 if (__instance.CompanyStats.GetValue<float>(worker) >= 0)
                 {
                     float eff = __instance.CompanyStats.GetValue<float>(worker);
+                    //Removing the natural 100% efficiency for worker 0
+                    if(i==0)
+                    {
+                        eff = eff-1 < 0 ? 0 : eff-1;
+                    }
                     __instance.MechLabQueue[i].PayCost((int)Math.Ceiling((float)eff * __instance.MechTechSkill));
                     Mod.Log.Debug.Log($"Queue {i} | Paid {(int)Math.Ceiling((float)eff * __instance.MechTechSkill)}");
                 }
@@ -45,7 +50,7 @@ namespace MultiTasker.Patches
             Mod.Log.Trace?.Log("==== SimGameState_Init - Adding Worker SimGameStats.");
             for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
             {
-                __instance.companyStats.AddStatistic<int>($"{ModConsts.STAT_WORKER}{i}",-1);
+                __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}",i==0? Mod.Config.InitialWorker0 : -1);
             }
 
         }
@@ -63,7 +68,7 @@ namespace MultiTasker.Patches
                 Mod.Log.Debug?.Log($"No worker stats, generating, comrade.");
                 for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
                 {
-                    __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}", -1);
+                    __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}", i==0? Mod.Config.InitialWorker0 : -1);
                     __instance.companyStats.Set<float>($"{ModConsts.STAT_WORKER}{i}", -1);
                 }
 
