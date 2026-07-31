@@ -53,8 +53,8 @@ namespace MultiTasker.Patches
 				{
 					SimWorkOrder simWorkOrder = new SimWorkOrder
 					{
-						//For some reason, GUIDs don't ALWAYS exist; this is a hack and I hate it.
-						GUID = $"{workOrder.GUID}{___Sim.MechLabQueue.IndexOf(workOrder)}",
+						//For some reason, GUIDs don't ALWAYS exist so we're going with the hash which is better, I guess but WHY HAVE THE GUID THEN?
+						hash = $"{workOrder.GetHashCode()}",
 						elapsedDays =  0,
 						remainingCost = workOrder.GetRemainingCost(),
 						mechOrder = workOrder.Description,
@@ -76,11 +76,12 @@ namespace MultiTasker.Patches
 			int parallelQueueSize = simQueue.Count > efficiencies.Count ? efficiencies.Count : simQueue.Count;
 			for (int i = 0; i < parallelQueueSize; i++)
 			{
-				ParallelWorker queue = ParallelWorkerHelper.CreateParallelWorker(simQueue[i].GUID, simQueue[i].remainingCost, simQueue[i].origIndex, simQueue[i].mechOrder);
+				ParallelWorker queue = ParallelWorkerHelper.CreateParallelWorker(simQueue[i].hash, simQueue[i].remainingCost, simQueue[i].origIndex, simQueue[i].mechOrder);
 				workerQueue.Add(queue);
 			}
 			
 			Mod.Log.Debug.Log("== Simulation Begins ==");
+
 			//Simulation Loop.
 			bool hasWork = simQueue.Count > 0;
 			int parallelWorkers = workerQueue.Count;
@@ -105,15 +106,15 @@ namespace MultiTasker.Patches
 					//Remember that paid cost is always some multiple of MechTech skill, thus lowestEffCost is not reliable as
 					//There are some remaining costs that are larger than lowestEffCost but still expired in the same number of days
 					int effectiveSpend = (int)Math.Ceiling(lowestDays*workerEfficiency*mechTech);
-					Mod.Log.Debug.Log($"\tWQ Loop: {task.mechOrder} | remain: {task.remainingCost} | low: {lowestEffCost} | mechtech {mechTech} | lowDays: {lowestDays} | eff: {workerEfficiency}");
+					Mod.Log.Debug.Log($"\tWQ Loop: {task.mechOrder} | remain: {task.remainingCost} | low: {lowestEffCost} | mechtech {mechTech} | lowDays: {lowestDays} | eff: {workerEfficiency} | Hash: {task.activeHash}");
 					if(task.remainingCost <= effectiveSpend)
 					{
 						simElapsedDays = timeElapsed ? simElapsedDays : simElapsedDays + lowestDays;
 						timeElapsed = true;
-						SimWorkOrder finishedTask = simQueue.Find((SimWorkOrder sWO)=> sWO.GUID == task.activeID);
+						SimWorkOrder finishedTask = simQueue.Find((SimWorkOrder sWO)=> sWO.hash == task.activeHash);
 						finishedTask.elapsedDays = simElapsedDays;
 						finishedTask.origIndex = task.origIndex;
-						Mod.Log.Debug.Log($"\tPrep for Add:  {finishedTask.mechOrder} | Elapsed: {finishedTask.elapsedDays} | oIndex: {finishedTask.origIndex} | GUID: {finishedTask.GUID}");
+						Mod.Log.Debug.Log($"\tPrep for Add:  {finishedTask.mechOrder} | Elapsed: {finishedTask.elapsedDays} | oIndex: {finishedTask.origIndex} | Hash: {finishedTask.hash}");
 					}
 					
 					task.remainingCost = task.remainingCost - effectiveSpend;
@@ -123,9 +124,9 @@ namespace MultiTasker.Patches
 				//If any are complete add them to the output list with updated days
 				foreach (var task in workerQueue.Where((ParallelWorker t) => t.remainingCost<=0))
 				{
-					SimWorkOrder finishedTask = simQueue.Find((SimWorkOrder sWO)=> sWO.GUID == task.activeID);
+					SimWorkOrder finishedTask = simQueue.Find((SimWorkOrder sWO)=> sWO.hash == task.activeHash);
 					simOutput.Add(finishedTask);
-					Mod.Log.Debug.Log($"Finished: oIndex: {finishedTask.origIndex} | {finishedTask.mechOrder} | Rem. Cost: {finishedTask.remainingCost} | GUID: {finishedTask.GUID} | Days: {finishedTask.elapsedDays}");
+					Mod.Log.Debug.Log($"Finished: oIndex: {finishedTask.origIndex} | {finishedTask.mechOrder} | Rem. Cost: {finishedTask.remainingCost} | Hash: {finishedTask.hash} | Days: {finishedTask.elapsedDays}");
 				}
 				
 				//Nuke the finished tasks
@@ -147,7 +148,7 @@ namespace MultiTasker.Patches
 					if(nextIndex <= totalTasks && nextIndex < simQueue.Count)
 					{
 						Mod.Log.Debug.Log($"\tRefill Index: {simQueue[nextIndex].origIndex}");
-						ParallelWorker newTask = ParallelWorkerHelper.CreateParallelWorker(simQueue[nextIndex].GUID, simQueue[nextIndex].remainingCost,simQueue[nextIndex].origIndex, simQueue[nextIndex].mechOrder );
+						ParallelWorker newTask = ParallelWorkerHelper.CreateParallelWorker(simQueue[nextIndex].hash, simQueue[nextIndex].remainingCost,simQueue[nextIndex].origIndex, simQueue[nextIndex].mechOrder );
 						nextIndex++;
 						workerQueue.Add(newTask);
 					}
@@ -167,7 +168,7 @@ namespace MultiTasker.Patches
 				Mod.Log.Debug.Log("== Checking Unsorted Simulation Output ==");
 				foreach (var item in simOutput)
 				{
-					Mod.Log.Debug.Log($"\t {item.origIndex} | {item.elapsedDays} | {item.mechOrder} | {item.GUID}");
+					Mod.Log.Debug.Log($"\t {item.origIndex} | {item.elapsedDays} | {item.mechOrder} | {item.hash}");
 				}
 			}
 
@@ -179,20 +180,11 @@ namespace MultiTasker.Patches
 				Mod.Log.Debug.Log("== Checking Sorted Simulation Output ==");
 				foreach (var item in sortedSimOutput)
 				{
-					Mod.Log.Debug.Log($"\t {item.origIndex} | {item.elapsedDays} | {item.mechOrder} | {item.GUID}");
+					Mod.Log.Debug.Log($"\t {item.origIndex} | {item.elapsedDays} | {item.mechOrder} | {item.hash}");
 				}
 			}
 
 			Mod.Log.Debug.Log($"== Sim MLQ Count: {___Sim.MechLabQueue.Count} ==");
-			if (Mod.Config.Debug)
-			{
-				Mod.Log.Debug.Log("== Checking Work Queue");
-				foreach (var wOE in ___Sim.MechLabQueue)
-				{
-					
-					Mod.Log.Debug.Log($"\t GUID {wOE.GUID} | {wOE.GetHashCode()} | {wOE.Description} | {wOE.ID}");
-				}
-			}
 
 			//Take simulation output and update Task TimelineWidget
 			foreach (SimWorkOrder sWO in sortedSimOutput)
@@ -200,8 +192,8 @@ namespace MultiTasker.Patches
 				Mod.Log.Trace.Log($"\t Widget Update Loop {sWO.origIndex}");
 				tme = null;
 
-				WorkOrderEntry workOrder = ___Sim.MechLabQueue.Find((WorkOrderEntry wOE)=> $"{wOE.GUID}{sWO.origIndex}"==sWO.GUID && wOE.Description == sWO.mechOrder);
-				Mod.Log.Trace.Log($"\t\t ID {workOrder.ID} | {workOrder.Description} | GUID {workOrder.GUID} | Hash {workOrder.GetHashCode()}");
+				WorkOrderEntry workOrder = ___Sim.MechLabQueue.Find((WorkOrderEntry wOE)=> $"{wOE.GetHashCode()}"==sWO.hash && wOE.Description == sWO.mechOrder);
+				Mod.Log.Trace.Log($"\t\t ID {workOrder.ID} | {workOrder.Description} | Hash {workOrder.GetHashCode()}");
 				//Update Task values
 				if(__instance.ActiveItems.TryGetValue(workOrder, out tme) && ___Sim.WorkOrderIsMechTech(workOrder.Type))
 				{

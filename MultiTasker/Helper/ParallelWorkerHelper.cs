@@ -3,7 +3,7 @@ namespace MultiTasker.Helper
 {
     	public class SimWorkOrder
 	{
-		public string GUID;
+		public string hash;
 		public int elapsedDays;
 		public int remainingCost;
         public int origIndex;
@@ -12,7 +12,7 @@ namespace MultiTasker.Helper
 
 	public class ParallelWorker
 	{
-		public string activeID;
+		public string activeHash;
 		public int remainingCost;
         public int origIndex;
         public string mechOrder;
@@ -24,7 +24,7 @@ namespace MultiTasker.Helper
         {
             ParallelWorker parallelWorker = new ParallelWorker
             {
-                activeID = UID,
+                activeHash = UID,
                 remainingCost = RemainingCost,
                 origIndex = Index,
                 mechOrder = MechOrder
