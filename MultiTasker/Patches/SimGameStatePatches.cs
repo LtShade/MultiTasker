@@ -18,27 +18,33 @@ namespace MultiTasker.Patches
         {
             Mod.Log.Debug.Log($"Pass Day Check");
             if(!passDay){return;};
-            Mod.Log.Debug.Log($"Passing Day Working Loop");
-            for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
+            Mod.Log.Debug.Log($"Passing Day Working Loop | Queue Count:{__instance.MechLabQueue.Count()}");
+            if (__instance.MechLabQueue.Count() > 0)
             {
-                string worker = $"{ModConsts.STAT_WORKER}{i}";
-                //If worker is supposed to be working
-                if (__instance.CompanyStats.GetValue<float>(worker) >= 0)
+                for (int i = 0; i < Math.Min(Mod.Config.MaxWorkersCount,__instance.MechLabQueue.Count()); i++)
                 {
-                    float eff = __instance.CompanyStats.GetValue<float>(worker);
-                    //Removing the natural 100% efficiency for worker 0
-                    if(i==0)
+                    string worker = $"{ModConsts.STAT_WORKER}{i}";
+                    Mod.Log.Debug.Log($"Review Worker:{worker}");
+                    //If worker is supposed to be working
+                    if (__instance.CompanyStats.GetValue<float>(worker) >= 0)
                     {
-                        eff = eff-1 < 0 ? 0 : eff-1;
+                        float eff = __instance.CompanyStats.GetValue<float>(worker);
+                        //Removing the natural 100% efficiency for worker 0
+                        if(i==0)
+                        {
+                            eff = eff-1 < 0 ? 0 : eff-1;
+                        }
+
+                        __instance.MechLabQueue[i].PayCost((int)Math.Ceiling((float)eff * __instance.MechTechSkill));
+                        Mod.Log.Debug.Log($"Queue {i} | Paid {(int)Math.Ceiling((float)eff * __instance.MechTechSkill)}");
                     }
-                    __instance.MechLabQueue[i].PayCost((int)Math.Ceiling((float)eff * __instance.MechTechSkill));
-                    Mod.Log.Debug.Log($"Queue {i} | Paid {(int)Math.Ceiling((float)eff * __instance.MechTechSkill)}");
-                }
-                else
-                {
-                    Mod.Log.Debug.Log($"NO WORKER STAT FOR {i} DETECTED");
+                    else
+                    {
+                        Mod.Log.Debug.Log($"NO WORKER STAT FOR {i} DETECTED");
+                    }
                 }
             }
+            
         }
     }
 
