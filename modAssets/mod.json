@@ -12,5 +12,7 @@
     "DependsOn" : ["JwTweaks" ],
     "ConflictsWith" : ["RepairBays"],
     "CustomResourceTypes": [ ],
-    "Manifest" : [ ]
+    "Manifest" : [ 
+        { "Type": "SimGameStatDescDef", "Path": "simGameStatDesc", "AddToDB": true }
+    ]
 }

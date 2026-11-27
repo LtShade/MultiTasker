@@ -5,6 +5,9 @@ using MultiTasker.Helper;
 using BattleTech.Save;
 using TB.ComponentModel;
 using System.Linq;
+using BattleTech.Data;
+using HBS;
+using System.Net.Mime;
 
 
 
@@ -56,7 +59,7 @@ namespace MultiTasker.Patches
             Mod.Log.Trace?.Log("==== SimGameState_Init - Adding Worker SimGameStats.");
             for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
             {
-                __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}",i==0? Mod.Config.InitialWorker0 : -1);
+                __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}", i==0 ? Mod.Config.InitialWorker0 : -1f);
             }
 
         }
@@ -89,18 +92,75 @@ namespace MultiTasker.Patches
             if (Mod.Config.RehydrateOverride)
             {
                 //Find available efficiency upgrades and update efficiency values
+                Mod.Log.Debug?.Log($"==== SimGameState_Rehydrate - Override Begins.");
                 foreach ( ParallelEfficiencyUpgrades upgrade in Mod.Config.WorkerEfficiencies)
                 {
                     if(__instance.shipUpgrades.Any((ShipModuleUpgrade u) => u.Tags.Any((string t) => t.Contains(upgrade.UpgradeID))))
                     {
                         float eff = 0;
+                        Mod.Log.Debug?.Log($"==== Setting {ModConsts.STAT_WORKER}{upgrade.WorkerID} to {Math.Max(eff, upgrade.NewEfficiency)}.");
                         __instance.companyStats.Set<float>($"{ModConsts.STAT_WORKER}{upgrade.WorkerID}", Math.Max(eff, upgrade.NewEfficiency));
                     } 
                 }
+                Mod.Log.Debug?.Log($"==== SimGameState_Rehydrate - Override Ends.");
             }
 
         }
     }
+
+    //TODO: Figure out why the hell the game hates MT_WORKER_EFF stats.
+    // This shim is 50% debug write outs and 50% catching MT stat updates and manually enforcing them since
+    // I can't find why they wont set/update natively.
+    [HarmonyPatch(typeof(SimGameState), "SetSimGameStat", MethodType.Normal)]
+
+        static class SimGameState_SetSimGameStat
+        {
+            static void Prefix(SimGameStat stat, StatCollection statCol)
+            {
+                
+                Mod.Log.Debug?.Log($"==== SetSimGameState Entered ====");
+                SimGameState simulation = SceneSingletonBehavior<UnityGameInstance>.Instance.Game.Simulation;
+                string name = stat.name;
+                bool statSet = stat.set;
+                string statVal = stat.value;
+
+                Mod.Log.Debug?.Log($"==== SetSimGameState Values ====");
+                Mod.Log.Debug?.Log($"\tName: {name} | statVal: {statVal} | statSet: {statSet}");
+                string mTName = name.Remove(name.Length-1);
+                Mod.Log.Debug?.Log($"\t{mTName}");
+                if(mTName == ModConsts.STAT_WORKER)
+                {
+                    Mod.Log.Debug?.Log($"\tMatch. This is a MT Stat");
+                    float num2 = stat.ToSingle();
+                    if (statCol.ContainsStatistic(name))
+                    {
+                        if (stat.set)
+                        {
+                            Mod.Log.Debug?.Log($"\t\tFloat Stat Exist, Set");
+                            statCol.ModifyStat("SimGame.Event", 0, name, StatCollection.StatOperation.Set, num2);
+                            
+                        }
+                        else
+                        {
+                            Mod.Log.Debug?.Log($"\t\tFloat Stat Exist, Add");
+                            
+                            statCol.ModifyStat("SimGame.Event", 0, name, StatCollection.StatOperation.Float_Add, num2);
+                        }
+                    }
+                    else
+                    {
+                        Mod.Log.Debug?.Log($"\t\tFloat Stat Missing, Add");
+                        statCol.AddStatistic(name, num2);
+                    }
+
+                }
+                Statistic statistic = statCol.GetStatistic(name);
+                Mod.Log.Debug?.Log($"\t\t{name}: {statistic.value}");
+                Mod.Log.Debug?.Log($"==== Exit SetSimGameState Values ====");
+                }
+        }
+
+
 
 
 }
