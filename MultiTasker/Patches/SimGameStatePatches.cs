@@ -72,13 +72,22 @@ namespace MultiTasker.Patches
         {
 
             Mod.Log.Trace?.Log("==== SimGameState_Rehydrate - Checking for Workers.");
-            if (!__instance.CompanyStats.ContainsStatistic($"{ModConsts.STAT_WORKER}{Mod.Config.MaxWorkersCount}"))
+            
+            for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
+            {
+                bool test = __instance.CompanyStats.ContainsStatistic($"{ModConsts.STAT_WORKER}{i}");
+                Mod.Log.Trace?.Log($"\t{ModConsts.STAT_WORKER}{i}: {test}");
+                __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}", i==0 ? Mod.Config.InitialWorker0 : -1f);
+            }
+
+
+            if (!__instance.CompanyStats.ContainsStatistic($"{ModConsts.STAT_WORKER}{Mod.Config.MaxWorkersCount-1}"))
             {
                 Mod.Log.Debug?.Log($"No worker stats, generating, comrade.");
                 for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
                 {
-                    __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}", i==0? Mod.Config.InitialWorker0 : -1);
-                    __instance.companyStats.Set<float>($"{ModConsts.STAT_WORKER}{i}", -1);
+                    __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}", i==0? Mod.Config.InitialWorker0 : -1f);
+                    __instance.companyStats.Set<float>($"{ModConsts.STAT_WORKER}{i}", -1f);
                 }
 
             }
@@ -154,8 +163,6 @@ namespace MultiTasker.Patches
                     }
 
                 }
-                Statistic statistic = statCol.GetStatistic(name);
-                Mod.Log.Debug?.Log($"\t\t{name}: {statistic.value}");
                 Mod.Log.Debug?.Log($"==== Exit SetSimGameState Values ====");
                 }
         }
