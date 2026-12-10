@@ -9,12 +9,12 @@ namespace MultiTasker
 
     //Define structure of JSON from settings
     //These are fallback definitions for rehydrate.
-        public record ParallelEfficiencyUpgrades
-        {
-            public int WorkerID;
-            public string UpgradeID;
-            public float NewEfficiency;
-        }
+    public record ParallelEfficiencyUpgrades
+    {
+        public int WorkerID;
+        public string UpgradeID;
+        public float NewEfficiency;
+    }
 
     public class ModConfig
     {

@@ -1,7 +1,7 @@
 
 namespace MultiTasker.Helper
 {
-    	public class SimWorkOrder
+    public class SimWorkOrder
 	{
 		public string hash;
 		public int elapsedDays;
@@ -29,6 +29,7 @@ namespace MultiTasker.Helper
                 origIndex = Index,
                 mechOrder = MechOrder
             };
+            
             return parallelWorker;
         
         }

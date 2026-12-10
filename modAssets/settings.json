@@ -1,5 +1,5 @@
 {
-    "MaxWorkersCount": 10,
+    "MaxWorkersCount": 5,
     "Debug": true,
     "Trace": true,
     "RehydrateOverride": true,

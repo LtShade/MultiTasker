@@ -24,21 +24,39 @@ namespace MultiTasker.Patches
             Mod.Log.Debug.Log($"Passing Day Working Loop | Queue Count:{__instance.MechLabQueue.Count()}");
             if (__instance.MechLabQueue.Count() > 0)
             {
+               //
                 for (int i = 0; i < Math.Min(Mod.Config.MaxWorkersCount,__instance.MechLabQueue.Count()); i++)
                 {
-                    string worker = $"{ModConsts.STAT_WORKER}{i}";
-                    Mod.Log.Debug.Log($"Review Worker:{worker}");
+                    string worker_eff = $"{ModConsts.STAT_WORKER_EFF}{i}";
+                    string worker_active = $"{ModConsts.STAT_WORKER_ACTIVE}{i}";
+                    Mod.Log.Debug.Log($"Review Worker:{worker_eff}");
+
                     //If worker is supposed to be working
-                    if (__instance.CompanyStats.GetValue<float>(worker) >= 0)
+                    if (__instance.CompanyStats.GetValue<int>(worker_active)>0)
                     {
-                        float eff = __instance.CompanyStats.GetValue<float>(worker);
-                        //Removing the natural 100% efficiency for worker 0
+                        float eff = __instance.CompanyStats.GetValue<float>(worker_eff);
+                        //TODO: Remove vanilla 
+                        //Removing the natural 100% efficiency for worker 0; if set to >1 for whatever reason, apply the remainder to the cost
+                        //and let the vanilla method catch the full mechtechskill amount
                         if(i==0)
                         {
-                            eff = eff-1 < 0 ? 0 : eff-1;
+                            eff = eff-1;
+                            if (eff < 0)
+                            {
+                                int cost = __instance.MechLabQueue[i].GetCost();
+                                __instance.MechLabQueue[i].SetCost(cost + ((int)Math.Ceiling((float)eff * __instance.MechTechSkill * -1)));
+                            } 
+                            else
+                            {
+                                __instance.MechLabQueue[i].PayCost((int)Math.Ceiling((float)eff * __instance.MechTechSkill));
+                            }
+                            
                         }
-
-                        __instance.MechLabQueue[i].PayCost((int)Math.Ceiling((float)eff * __instance.MechTechSkill));
+                        else
+                        {
+                            __instance.MechLabQueue[i].PayCost((int)Math.Ceiling((float)eff * __instance.MechTechSkill));
+                        }
+                        
                         Mod.Log.Debug.Log($"Queue {i} | Paid {(int)Math.Ceiling((float)eff * __instance.MechTechSkill)}");
                     }
                     else
@@ -57,11 +75,7 @@ namespace MultiTasker.Patches
         static void Postfix(SimGameState __instance)
         {
             Mod.Log.Trace?.Log("==== SimGameState_Init - Adding Worker SimGameStats.");
-            for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
-            {
-                __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}", i==0 ? Mod.Config.InitialWorker0 : -1f);
-            }
-
+            StatsInitHelper.CreateStats(__instance);
         }
     }
 
@@ -70,32 +84,16 @@ namespace MultiTasker.Patches
     {
         static void Postfix(GameInstanceSave gameInstanceSave, SimGameState __instance)
         {
-
             Mod.Log.Trace?.Log("==== SimGameState_Rehydrate - Checking for Workers.");
-            
-            for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
-            {
-                bool test = __instance.CompanyStats.ContainsStatistic($"{ModConsts.STAT_WORKER}{i}");
-                Mod.Log.Trace?.Log($"\t{ModConsts.STAT_WORKER}{i}: {test}");
-                __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}", i==0 ? Mod.Config.InitialWorker0 : -1f);
-            }
-
-
-            if (!__instance.CompanyStats.ContainsStatistic($"{ModConsts.STAT_WORKER}{Mod.Config.MaxWorkersCount-1}"))
+            if (!__instance.CompanyStats.ContainsStatistic($"{ModConsts.STAT_WORKER_EFF}{Mod.Config.MaxWorkersCount-1}"))
             {
                 Mod.Log.Debug?.Log($"No worker stats, generating, comrade.");
-                for (int i = 0; i < Mod.Config.MaxWorkersCount; i++)
-                {
-                    __instance.companyStats.AddStatistic<float>($"{ModConsts.STAT_WORKER}{i}", i==0? Mod.Config.InitialWorker0 : -1f);
-                    __instance.companyStats.Set<float>($"{ModConsts.STAT_WORKER}{i}", -1f);
-                }
-
+                StatsInitHelper.CreateStats(__instance);
             }
             else
             {
                 Mod.Log.Debug?.Log($"Loaded with Worker Stats");
             }
-
 
             //Optional manual rehydrate to level-set if needed.
             if (Mod.Config.RehydrateOverride)
@@ -107,13 +105,13 @@ namespace MultiTasker.Patches
                     if(__instance.shipUpgrades.Any((ShipModuleUpgrade u) => u.Tags.Any((string t) => t.Contains(upgrade.UpgradeID))))
                     {
                         float eff = 0;
-                        Mod.Log.Debug?.Log($"==== Setting {ModConsts.STAT_WORKER}{upgrade.WorkerID} to {Math.Max(eff, upgrade.NewEfficiency)}.");
-                        __instance.companyStats.Set<float>($"{ModConsts.STAT_WORKER}{upgrade.WorkerID}", Math.Max(eff, upgrade.NewEfficiency));
+                        Mod.Log.Debug?.Log($"==== Setting {ModConsts.STAT_WORKER_EFF}{upgrade.WorkerID} to {Math.Max(eff, upgrade.NewEfficiency)}.");
+                        __instance.companyStats.Set<float>($"{ModConsts.STAT_WORKER_EFF}{upgrade.WorkerID}", Math.Max(eff, upgrade.NewEfficiency));
+                        Mod.Log.Debug?.Log($"");
                     } 
                 }
                 Mod.Log.Debug?.Log($"==== SimGameState_Rehydrate - Override Ends.");
             }
-
         }
     }
 
@@ -137,7 +135,7 @@ namespace MultiTasker.Patches
                 Mod.Log.Debug?.Log($"\tName: {name} | statVal: {statVal} | statSet: {statSet}");
                 string mTName = name.Remove(name.Length-1);
                 Mod.Log.Debug?.Log($"\t{mTName}");
-                if(mTName == ModConsts.STAT_WORKER)
+                if(mTName == ModConsts.STAT_WORKER_EFF)
                 {
                     Mod.Log.Debug?.Log($"\tMatch. This is a MT Stat");
                     float num2 = stat.ToSingle();
@@ -147,12 +145,10 @@ namespace MultiTasker.Patches
                         {
                             Mod.Log.Debug?.Log($"\t\tFloat Stat Exist, Set");
                             statCol.ModifyStat("SimGame.Event", 0, name, StatCollection.StatOperation.Set, num2);
-                            
                         }
                         else
                         {
                             Mod.Log.Debug?.Log($"\t\tFloat Stat Exist, Add");
-                            
                             statCol.ModifyStat("SimGame.Event", 0, name, StatCollection.StatOperation.Float_Add, num2);
                         }
                     }
@@ -161,7 +157,6 @@ namespace MultiTasker.Patches
                         Mod.Log.Debug?.Log($"\t\tFloat Stat Missing, Add");
                         statCol.AddStatistic(name, num2);
                     }
-
                 }
                 Mod.Log.Debug?.Log($"==== Exit SetSimGameState Values ====");
                 }

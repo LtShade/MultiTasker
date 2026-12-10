@@ -13,8 +13,8 @@ namespace MultiTasker
     {
 
         public const string HarmonyPackage = "us.ltshade.MultiTasker";
-        public const string LogName = "used_dropship_salesman";
-        public const string LogLabel = "USEDDROPSHIP";
+        public const string LogName = "multi_tasker";
+        public const string LogLabel = "MULTITASKER";
 
         internal static NullableLogger Log = NullableLogger.GetLogger("MultiTasker", NullableLogger.TraceLogLevel);
         internal static string ModDir;
