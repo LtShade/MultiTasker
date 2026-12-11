@@ -22,15 +22,6 @@ Heavily borrows from IceRaptor's mods because I liked the structure. Is it overk
     - Why you would want something other than 1 is beyond me but here you are
   - "Debug": false - Boolean | Set to True if you want a lot of noise in your logs
   - "Trace": false - Boolean | Set to True if you want a lot of noise in your logs
-  - "RehydrateOverride": false - Boolean !!EXPERIMENTAL!!
-    - Broken in 0.2.0
-    - This is a debug/repair feature
-    - Use if you are loading a save that did not previously have MultiTasker OR if you need to manually set worker values based on what upgrades exist; handy if an upgrade was already purchased before it set the stat
-    - If true, when loading a save file, MultiTasker will parse through the WorkerEfficiencies array and when it finds matching shipUpgrades, it will **set** the corresponding worker's value
-  - "WorkerEfficiencies": Array | defines which shipUpgrades to look for and which workers to update
-    - "WorkerID" : 0 - Integer | index of the worker that is affected by this upgrade
-    - "UpgradeID": "argo_mechBay1" - string | shipUpgrade ID that should trigger an new value for a worker
-    - "BaseEfficiency": 1 - Float | a multiplier against MechTech value when determining how much work is done on an item in the queue
 
 ### simGameStatDesc
 These files are used for describing the company stats made by MT, particularly in UI components. 0-4 are included as examples to match with a "MaxWorkersCount": 5 setting. A higher setting will require additional SimGameStatDesc files accordingly. MT_WORKER_PURCH_# and MT_WORKER_ACTIVE_# are stats that handle where a Worker has been Purchased or should be Active (working on work orders). These do not need to be visible to the player; they simply are helpful stats to use as triggers or to change based on events or upgrades.
@@ -56,7 +47,7 @@ Multiple stats are made where # denotes index-0 position of work order queue; e.
 
 ## Goals
 - [x] Beg, borrow, and steal some boilerplate to remind myself what all connects together in this world
-- [ ] Forsake my .js gods and embrace C#
+- [x] Forsake my .js gods and embrace C#
 - [x] Replace hardcoded reliance on two specific upgrades, make them configurable
 - [x] Allow for any number of parallel repair tasks ("workers")
 - [x] Allow for variable efficiencies for paths >= 1

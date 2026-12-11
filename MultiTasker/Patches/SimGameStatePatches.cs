@@ -1,15 +1,9 @@
 
 using System;
-using System.Collections.Generic;
 using MultiTasker.Helper;
 using BattleTech.Save;
-using TB.ComponentModel;
 using System.Linq;
-using BattleTech.Data;
 using HBS;
-using System.Net.Mime;
-
-
 
 namespace MultiTasker.Patches
 {
@@ -95,23 +89,6 @@ namespace MultiTasker.Patches
                 Mod.Log.Debug?.Log($"Loaded with Worker Stats");
             }
 
-            //Optional manual rehydrate to level-set if needed.
-            if (Mod.Config.RehydrateOverride)
-            {
-                //Find available efficiency upgrades and update efficiency values
-                Mod.Log.Debug?.Log($"==== SimGameState_Rehydrate - Override Begins.");
-                foreach ( ParallelEfficiencyUpgrades upgrade in Mod.Config.WorkerEfficiencies)
-                {
-                    if(__instance.shipUpgrades.Any((ShipModuleUpgrade u) => u.Tags.Any((string t) => t.Contains(upgrade.UpgradeID))))
-                    {
-                        float eff = 0;
-                        Mod.Log.Debug?.Log($"==== Setting {ModConsts.STAT_WORKER_EFF}{upgrade.WorkerID} to {Math.Max(eff, upgrade.NewEfficiency)}.");
-                        __instance.companyStats.Set<float>($"{ModConsts.STAT_WORKER_EFF}{upgrade.WorkerID}", Math.Max(eff, upgrade.NewEfficiency));
-                        Mod.Log.Debug?.Log($"");
-                    } 
-                }
-                Mod.Log.Debug?.Log($"==== SimGameState_Rehydrate - Override Ends.");
-            }
         }
     }
 

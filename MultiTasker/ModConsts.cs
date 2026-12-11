@@ -1,7 +1,4 @@
-﻿using System.Collections.Generic;
-using UnityEngine;
-
-namespace MultiTasker
+﻿namespace MultiTasker
 {
 
     internal static class ModConsts

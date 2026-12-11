@@ -1,6 +1,3 @@
-
-using System.Linq;
-
 namespace MultiTasker.Helper
 {
 

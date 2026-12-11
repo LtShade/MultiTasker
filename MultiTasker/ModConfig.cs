@@ -1,21 +1,8 @@
 
-using InControl;
-using MultiTasker;
-using System.Collections.Generic;
-
-
 namespace MultiTasker
 {
 
     //Define structure of JSON from settings
-    //These are fallback definitions for rehydrate.
-    public record ParallelEfficiencyUpgrades
-    {
-        public int WorkerID;
-        public string UpgradeID;
-        public float NewEfficiency;
-    }
-
     public class ModConfig
     {
 
@@ -25,11 +12,6 @@ namespace MultiTasker
         public bool Debug;
         // If true, all logs will be printed
         public bool Trace;
-
-        public bool RehydrateOverride;
-
-
-        public List<ParallelEfficiencyUpgrades> WorkerEfficiencies = new List<ParallelEfficiencyUpgrades>();
 
 
         public void LogConfig()

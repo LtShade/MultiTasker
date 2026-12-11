@@ -2,25 +2,5 @@
     "MaxWorkersCount": 5,
     "Debug": true,
     "Trace": true,
-    "RehydrateOverride": false,
-    "InitialWorker0": 1,
-    "WorkerEfficiencies":
-    [
-        {
-            "WorkerID" : 0,
-            "UpgradeID": "argo_mechBay1",
-            "BaseEfficiency": 1
-        },
-        {
-            "WorkerID" : 1,
-            "UpgradeID": "argo_mechBay_automation1",
-            "NewEfficiency": 1
-        },
-                {
-            "WorkerID" : 2,
-            "UpgradeID": "argo_mechBay_automation2",
-            "NewEfficiency": 1
-        }
-    ]
-
+    "InitialWorker0": 1
 }
