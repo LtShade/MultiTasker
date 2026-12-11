@@ -23,6 +23,7 @@ Heavily borrows from IceRaptor's mods because I liked the structure. Is it overk
   - "Debug": false - Boolean | Set to True if you want a lot of noise in your logs
   - "Trace": false - Boolean | Set to True if you want a lot of noise in your logs
   - "RehydrateOverride": false - Boolean !!EXPERIMENTAL!!
+    - Broken in 0.2.0
     - This is a debug/repair feature
     - Use if you are loading a save that did not previously have MultiTasker OR if you need to manually set worker values based on what upgrades exist; handy if an upgrade was already purchased before it set the stat
     - If true, when loading a save file, MultiTasker will parse through the WorkerEfficiencies array and when it finds matching shipUpgrades, it will **set** the corresponding worker's value
@@ -38,15 +39,18 @@ These files are used for describing the company stats made by MT, particularly i
 Multiple stats are made where # denotes index-0 position of work order queue; e.g. 0 equates to the first position, 1 equates to the second, and so on.
 - MT_WORKER_PURCH_#
   - This worker has been purchased via an upgrade or event
+  - Type: INT32
   - Default: 0
     - MT_WORKER_PURCH_0 defaults to 1 as it reflects default game behavior
 - MT_WORKER_ACTIVE_#
   - This worker is currently allowed to work on work orders
+  - Type: INT32
   - Default: 0
     - MT_WORKER_ACTIVE_0 defaults to 1 as it reflects default game behavior
   - Setting to 1 will enable and 0 will disable the worker
 - MT_WORKER_EFF_#
   - Efficiency rate of this worker expressed as a float
+  - TYPE: FLOAT
   - Default: 0
     - MT_WORKER_ACTIVE_0 defaults to 1 as it reflects default game behavior
 
