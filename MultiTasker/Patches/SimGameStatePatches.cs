@@ -103,15 +103,22 @@ namespace MultiTasker.Patches
             {
                 
                 Mod.Log.Debug?.Log($"==== SetSimGameState Entered ====");
-                SimGameState simulation = SceneSingletonBehavior<UnityGameInstance>.Instance.Game.Simulation;
                 string name = stat.name;
                 bool statSet = stat.set;
                 string statVal = stat.value;
-
+                string mTName = "";
                 Mod.Log.Debug?.Log($"==== SetSimGameState Values ====");
                 Mod.Log.Debug?.Log($"\tName: {name} | statVal: {statVal} | statSet: {statSet}");
-                string mTName = name.Remove(name.Length-1);
-                Mod.Log.Debug?.Log($"\t{mTName}");
+                if (string.IsNullOrEmpty(name))
+                {
+                    Mod.Log.Debug?.Log($"\tEMPTY STAT NAME, this shouldn't happen.");
+                }
+                else
+                {
+                    mTName = name.Remove(name.Length-1);
+                    Mod.Log.Debug?.Log($"\t{mTName}");
+                }
+               
                 if(mTName == ModConsts.STAT_WORKER_EFF)
                 {
                     Mod.Log.Debug?.Log($"\tMatch. This is a MT Stat");
